@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vinyl — a turntable for your browser</title>
-<meta name="description" content="Pull a record from the crate, put it on the platter, lower the needle.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23201b17'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23b73a17'/%3E%3Ccircle cx='16' cy='16' r='1.5' fill='%23ece4d3'/%3E%3C/svg%3E">
+<meta name="description" content="Pull a case from the crate, take the record out, clean it, put it on the platter, lower the needle.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23101012'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23ff4d17'/%3E%3Ccircle cx='16' cy='16' r='1.5' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,400;9..144,500&display=swap" rel="stylesheet">
@@ -14,7 +14,10 @@
 <body>
 
 <header class="top">
-  <a class="brand" href="./" aria-label="Vinyl">Vinyl</a>
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 5h14M3 10h14M3 15h14"/></svg>
+  </button>
+  <a class="brand" href="./">Vinyl</a>
   <div class="search">
     <label class="sr" for="q">Search albums</label>
     <input id="q" type="search" placeholder="Search albums" autocomplete="off" spellcheck="false">
@@ -25,54 +28,36 @@
 <main class="room">
   <section class="stage" aria-label="Turntable">
     <div id="deck" class="deck">
-      <svg class="layer" viewBox="0 0 640 560" aria-hidden="true">
-        <defs>
-          <linearGradient id="plinth" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#2b251f"/><stop offset="1" stop-color="#191512"/>
-          </linearGradient>
-          <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#6b6358"/><stop offset=".5" stop-color="#3b352e"/><stop offset="1" stop-color="#5a5247"/>
-          </linearGradient>
-          <clipPath id="labelClip"><circle cx="280" cy="290" r="70"/></clipPath>
-        </defs>
-        <rect x="2" y="2" width="636" height="556" rx="28" fill="url(#plinth)" stroke="rgba(255,255,255,.07)" stroke-width="1.5"/>
-        <text x="36" y="520" class="engrave">Vinyl · model 01</text>
-        <text x="36" y="538" class="engrave dim">33⅓ rpm · belt drive</text>
-        <circle id="led" cx="604" cy="520" r="5" fill="#3a2f28"/>
-        <circle cx="280" cy="290" r="238" fill="#120f0d"/>
-        <g id="spin">
-          <circle cx="280" cy="290" r="232" fill="url(#metal)"/>
-          <circle cx="280" cy="290" r="222" fill="none" stroke="#d2bf93" stroke-width="5" stroke-dasharray="1.6 7.2" opacity=".55"/>
-          <circle cx="280" cy="290" r="212" fill="#241e19"/>
-          <g id="recG" hidden>
-            <circle cx="280" cy="290" r="212" fill="#0d0b0a"/>
-            <g id="grooves"></g>
-            <g id="marks"></g>
-            <circle id="labelBg" cx="280" cy="290" r="70" fill="#b73a17"/>
-            <image id="labelArt" x="210" y="220" width="140" height="140" clip-path="url(#labelClip)" preserveAspectRatio="xMidYMid slice"/>
-            <circle cx="280" cy="290" r="70" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/>
-            <circle cx="280" cy="290" r="6" fill="#0d0b0a"/>
-          </g>
-          <circle id="spindle" cx="280" cy="290" r="4" fill="#d2bf93"/>
-        </g>
-      </svg>
-      <div id="sheen" class="sheen" hidden></div>
-      <p id="hint" class="hint">Drag a record here<br>or pick one from the crate</p>
-      <svg id="armSvg" class="layer arm-layer" viewBox="0 0 640 560" aria-hidden="true">
-        <rect x="518" y="398" width="46" height="36" rx="8" fill="#2f2923" stroke="rgba(255,255,255,.08)"/>
-        <circle cx="572" cy="78" r="30" fill="url(#metal)" stroke="rgba(0,0,0,.4)"/>
+      <p class="engrave">Vinyl · model 01<br>33⅓ rpm</p>
+      <i id="led" class="led"></i>
+      <div class="well"></div>
+      <div id="platter" class="platter">
+        <div class="strobe"></div>
+        <div id="rec" class="rec" hidden>
+          <canvas id="grooves" width="640" height="640"></canvas>
+          <canvas id="dustc" width="640" height="640"></canvas>
+          <img id="label" class="label" alt="">
+          <i class="hole"></i>
+        </div>
+        <i class="spindle"></i>
+      </div>
+      <div id="sheen" class="overlay sheen" hidden></div>
+      <div class="overlay wipe"><b class="cloth"></b></div>
+      <p id="hint" class="hint">Pull a case from the crate</p>
+      <svg id="armSvg" class="armsvg" viewBox="0 0 640 560" aria-hidden="true">
+        <rect x="516" y="396" width="50" height="40" rx="9" fill="rgba(0,0,0,.18)"/>
+        <circle cx="572" cy="78" r="30" fill="#161618"/>
+        <circle cx="572" cy="78" r="30" fill="none" stroke="rgba(255,255,255,.18)"/>
         <g id="arm" class="arm">
-          <rect x="480" y="68" width="40" height="20" rx="4" fill="#a99a78"/>
-          <line x1="520" y1="78" x2="912" y2="78" stroke="#cfc6b4" stroke-width="7" stroke-linecap="round"/>
-          <line x1="572" y1="78" x2="906" y2="78" stroke="rgba(255,255,255,.35)" stroke-width="1.5" transform="translate(0,-1.6)"/>
-          <rect x="884" y="68" width="40" height="20" rx="4" fill="#1b1714" stroke="#cfc6b4" stroke-width="1.5"/>
-          <rect x="920" y="73" width="12" height="10" rx="2" fill="#b73a17"/>
-          <circle cx="572" cy="78" r="13" fill="#3b352e" stroke="#cfc6b4" stroke-width="2"/>
-          <line id="armHit" x1="572" y1="78" x2="920" y2="78" stroke="transparent" stroke-width="34" stroke-linecap="round"/>
+          <rect x="478" y="67" width="42" height="22" rx="5" fill="#161618"/>
+          <line x1="520" y1="78" x2="912" y2="78" stroke="#f6f6f2" stroke-width="7" stroke-linecap="round"/>
+          <rect x="882" y="66" width="44" height="24" rx="5" fill="#161618" stroke="#f6f6f2" stroke-width="2"/>
+          <rect x="920" y="72" width="12" height="12" rx="2" fill="#fff"/>
+          <circle cx="572" cy="78" r="14" fill="#f6f6f2" stroke="#161618" stroke-width="2.5"/>
+          <line id="armHit" x1="572" y1="78" x2="926" y2="78" stroke="transparent" stroke-width="36" stroke-linecap="round"/>
         </g>
       </svg>
     </div>
-
     <div class="controls">
       <button id="powerBtn" class="btn" type="button" aria-pressed="false">Start platter</button>
       <button id="needleBtn" class="btn primary" type="button">Lower needle</button>
@@ -80,44 +65,61 @@
     </div>
   </section>
 
-  <aside class="panel" aria-label="Now spinning">
-    <div class="now">
-      <h1 id="title">Empty platter</h1>
-      <p id="artist" class="artist">Search for an album, or pick from your crate</p>
+  <aside class="side" aria-label="Pulled case">
+    <div class="case">
+      <div id="cwrap" class="cwrap empty">
+        <div id="cdisc" class="cdisc" draggable="true" title="Drag onto the platter">
+          <img id="cdlabel" alt="">
+          <b class="cloth"></b>
+        </div>
+        <img id="ccover" class="ccover" alt="">
+      </div>
+      <div class="info">
+        <h1 id="title">Nothing pulled yet</h1>
+        <p id="artist" class="artist">Pick a case from the crate below</p>
+        <p id="meta" class="meta"></p>
+        <div class="dust" id="dustRow" hidden>
+          <span class="bar"><i id="dustBar"></i></span>
+          <span id="dustTxt">Dust 0%</span>
+        </div>
+      </div>
     </div>
-
+    <div class="actions">
+      <button id="putBtn" class="btn primary" type="button" disabled>Put on platter</button>
+      <button id="cleanBtn" class="btn" type="button" disabled>Clean record</button>
+    </div>
     <ol id="tracks" class="tracks"></ol>
-
-    <fieldset class="amp">
-      <legend>Amp</legend>
-      <label class="fader">
-        <span class="name">Volume</span>
-        <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8">
-        <output id="volOut">80%</output>
-      </label>
-      <label class="fader boost">
-        <span class="name">Boost</span>
-        <input id="boost" type="range" min="0" max="1" step="0.01" value="0">
-        <output id="boostOut">+0 dB</output>
-      </label>
-      <label class="fader">
-        <span class="name">Dust and wear</span>
-        <input id="wear" type="range" min="0" max="1" step="0.01" value="0.5">
-        <output id="wearOut">50%</output>
-      </label>
-      <p id="ampNote" class="note" hidden>Your browser blocks boosting this source, so it plays at normal level. Wear still works.</p>
-    </fieldset>
   </aside>
 </main>
 
-<section class="crate-wrap" aria-label="Your crate">
-  <div class="crate-head">
-    <h2>Your crate</h2>
-    <span id="crateCount" class="count">0 records</span>
-  </div>
-  <div id="crate" class="crate"></div>
-  <p class="foot">Plays 30-second previews from the Apple Music catalog. Full-length tracks and local files come later.</p>
+<section class="crate" aria-label="Crate">
+  <div id="cases" class="cases"></div>
 </section>
+
+<div id="scrim" class="scrim" hidden></div>
+<aside id="drawer" class="drawer" aria-label="Menu" hidden>
+  <div class="drawer-head">
+    <h2>Menu</h2>
+    <button id="closeBtn" class="icon-btn" type="button" aria-label="Close menu">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg>
+    </button>
+  </div>
+  <section>
+    <h3>Amp</h3>
+    <button id="boostBtn" class="boost" type="button" aria-pressed="false">
+      <span>Boost</span><b id="boostState">Off</b>
+    </button>
+    <p id="boostNote" class="note">Adds about 9 dB through a limiter so it stays clean.</p>
+  </section>
+  <section>
+    <h3>This record</h3>
+    <button id="removeBtn" class="btn wide" type="button" disabled>Remove from crate</button>
+  </section>
+  <section>
+    <h3>Where the music comes from</h3>
+    <p class="note">Full albums come from the Internet Archive, which hosts free and independent releases. Chart albums come from Apple Music as 30-second previews, because full tracks need a licence.</p>
+  </section>
+</aside>
 
 <script src="app.js"></script>
 </body>
