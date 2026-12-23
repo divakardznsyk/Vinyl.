@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vinyl — a turntable for your browser</title>
 <meta name="description" content="Pull a case from the crate, take the record out, clean it, put it on the platter, lower the needle.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23101012'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23ff4d17'/%3E%3Ccircle cx='16' cy='16' r='1.5' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23171413'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23b5301c'/%3E%3Ccircle cx='16' cy='16' r='1.5' fill='%23f0e7d2'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,400;9..144,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -28,10 +28,14 @@
 <main class="room">
   <section class="stage" aria-label="Turntable">
     <div id="deck" class="deck">
-      <p class="engrave">Vinyl · model 01<br>33⅓ rpm</p>
+      <div class="plate"></div>
+      <div class="badge"><b>Vinyl</b><span>model 01 · 33⅓ rpm</span></div>
       <i id="led" class="led"></i>
+      <button id="powerKnob" class="knob" type="button" aria-pressed="false" aria-label="Platter power"><i></i></button>
+      <p class="knob-label">Start · Stop</p>
       <div class="well"></div>
       <div id="platter" class="platter">
+        <div class="mat"></div>
         <div class="strobe"></div>
         <div id="rec" class="rec" hidden>
           <canvas id="grooves" width="640" height="640"></canvas>
@@ -45,21 +49,38 @@
       <div class="overlay wipe"><b class="cloth"></b></div>
       <p id="hint" class="hint">Pull a case from the crate</p>
       <svg id="armSvg" class="armsvg" viewBox="0 0 640 560" aria-hidden="true">
-        <rect x="516" y="396" width="50" height="40" rx="9" fill="rgba(0,0,0,.18)"/>
-        <circle cx="572" cy="78" r="30" fill="#161618"/>
-        <circle cx="572" cy="78" r="30" fill="none" stroke="rgba(255,255,255,.18)"/>
+        <defs>
+          <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fdfdfb"/><stop offset=".38" stop-color="#b3b2ac"/><stop offset=".58" stop-color="#f3f2ec"/><stop offset="1" stop-color="#6a6964"/>
+          </linearGradient>
+          <radialGradient id="chromeR" cx=".35" cy=".3" r=".85">
+            <stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#b5b4ae"/><stop offset="1" stop-color="#47463f"/>
+          </radialGradient>
+          <linearGradient id="blk" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#454340"/><stop offset="1" stop-color="#0c0b0a"/>
+          </linearGradient>
+          <linearGradient id="brass" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#f1d58a"/><stop offset=".5" stop-color="#c49a38"/><stop offset="1" stop-color="#7d5c18"/>
+          </linearGradient>
+        </defs>
+        <rect x="520" y="388" width="44" height="56" rx="9" fill="url(#blk)" stroke="#8a8984" stroke-width="1.5"/>
+        <rect x="530" y="396" width="24" height="10" rx="4" fill="url(#chrome)"/>
+        <circle cx="572" cy="78" r="36" fill="url(#chromeR)"/>
+        <circle cx="572" cy="78" r="28" fill="url(#blk)"/>
+        <circle cx="572" cy="78" r="21" fill="url(#chromeR)"/>
         <g id="arm" class="arm">
-          <rect x="478" y="67" width="42" height="22" rx="5" fill="#161618"/>
-          <line x1="520" y1="78" x2="912" y2="78" stroke="#f6f6f2" stroke-width="7" stroke-linecap="round"/>
-          <rect x="882" y="66" width="44" height="24" rx="5" fill="#161618" stroke="#f6f6f2" stroke-width="2"/>
-          <rect x="920" y="72" width="12" height="12" rx="2" fill="#fff"/>
-          <circle cx="572" cy="78" r="14" fill="#f6f6f2" stroke="#161618" stroke-width="2.5"/>
+          <rect x="462" y="64" width="62" height="28" rx="7" fill="url(#blk)" stroke="url(#chrome)" stroke-width="2"/>
+          <path d="M474 66v24M482 66v24M490 66v24M498 66v24M506 66v24M514 66v24" stroke="rgba(255,255,255,.22)" stroke-width="1.2"/>
+          <rect x="524" y="74.5" width="388" height="7" rx="3.5" fill="url(#chrome)"/>
+          <path d="M882 65h42l9 7v12l-9 7h-42z" fill="url(#blk)" stroke="url(#chrome)" stroke-width="2"/>
+          <rect x="900" y="69" width="26" height="18" rx="2" fill="url(#brass)"/>
+          <circle cx="912" cy="80" r="2.4" fill="#fff"/>
+          <circle cx="572" cy="78" r="14" fill="url(#chromeR)" stroke="#2a2927" stroke-width="2"/>
           <line id="armHit" x1="572" y1="78" x2="926" y2="78" stroke="transparent" stroke-width="36" stroke-linecap="round"/>
         </g>
       </svg>
     </div>
     <div class="controls">
-      <button id="powerBtn" class="btn" type="button" aria-pressed="false">Start platter</button>
       <button id="needleBtn" class="btn primary" type="button">Lower needle</button>
       <p id="status" class="status" role="status" aria-live="polite">Nothing on the platter</p>
     </div>
@@ -106,10 +127,17 @@
   </div>
   <section>
     <h3>Amp</h3>
-    <button id="boostBtn" class="boost" type="button" aria-pressed="false">
+    <button id="boostBtn" class="toggle" type="button" aria-pressed="false">
       <span>Boost</span><b id="boostState">Off</b>
     </button>
     <p id="boostNote" class="note">Adds about 9 dB through a limiter so it stays clean.</p>
+  </section>
+  <section>
+    <h3>Room</h3>
+    <button id="roomBtn" class="toggle" type="button" aria-pressed="true">
+      <span>Across the room</span><b id="roomState">On</b>
+    </button>
+    <p id="roomNote" class="note">The turntable sits about two people away from you: quieter, softer on top, with the room around it.</p>
   </section>
   <section>
     <h3>This record</h3>

@@ -17,7 +17,7 @@ const DAY = 864e5, DUST_FULL = 3 * DAY; // an unclean record is fully dusty afte
 const S = {
   album: null, onPlatter: false, idx: 0, needle: false, armOn: false, power: false, spd: 0, ang: 0,
   theta: REST, dragging: false, moving: 0, audio: null, started: false, runout: false,
-  boost: false, raw: false, dust: 0, level: 0, cleaning: false,
+  boost: false, raw: false, far: (() => { try { return localStorage.getItem('vinyl.far') !== '0'; } catch (e) { return true; } })(), dust: 0, level: 0, cleaning: false,
 };
 const dustOf = a => clamp((Date.now() - a.cleanedAt) / DUST_FULL, 0, 1);
 const tracks = () => (S.album ? S.album.tracks : []);
@@ -27,7 +27,7 @@ const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2,
 const say = m => { $('#status').textContent = m; };
 
 /* ---- audio ---- */
-let ctx, bus, tone, out, soft, hard;
+let ctx, bus, tone, out, soft, hard, mix, dryLP, dry, wet;
 function noise(popsPerSec, popPow, popAmp, hiss, tick, maxMs) {
   const sr = ctx.sampleRate, len = Math.round(sr * REV * 3), buf = ctx.createBuffer(1, len, sr), d = buf.getChannelData(0);
   let lp = 0;
@@ -38,7 +38,7 @@ function noise(popsPerSec, popPow, popAmp, hiss, tick, maxMs) {
   const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
   const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 500;
   const g = ctx.createGain(); g.gain.value = 0;
-  src.connect(hp); hp.connect(g); g.connect(ctx.destination); src.start();
+  src.connect(hp); hp.connect(g); g.connect(mix); src.start();
   return g;
 }
 function initAudio() {
@@ -52,13 +52,44 @@ function initAudio() {
   const comp = ctx.createDynamicsCompressor(); // limiter: keeps boost from clipping
   comp.threshold.value = -14; comp.ratio.value = 8; comp.attack.value = .004; comp.release.value = .25;
   out = ctx.createGain();
-  bus.connect(tone); tone.connect(sat); sat.connect(comp); comp.connect(out); out.connect(ctx.destination);
+  // the room: everything the deck makes goes through here, so distance also colours the crackle
+  mix = ctx.createGain(); dryLP = ctx.createBiquadFilter(); dryLP.type = 'lowpass'; dry = ctx.createGain(); wet = ctx.createGain();
+  const pre = ctx.createDelay(.1), conv = ctx.createConvolver(), wetLP = ctx.createBiquadFilter();
+  pre.delayTime.value = .022; conv.buffer = roomIR(); wetLP.type = 'lowpass'; wetLP.frequency.value = 3800;
+  bus.connect(tone); tone.connect(sat); sat.connect(comp); comp.connect(mix);
+  mix.connect(dryLP); dryLP.connect(dry); dry.connect(out);
+  mix.connect(pre); pre.connect(conv); conv.connect(wetLP); wetLP.connect(wet); wet.connect(out);
+  out.connect(ctx.destination);
   soft = noise(2.5, 3, .5, .004, .25, 1.5);   // clean record: a faint hiss and the odd tick
   hard = noise(45, 2, .9, .03, .9, 8);        // dusty record: constant pops and scratches
-  applyLevels(); applyDust();
+  applyLevels(); applyDust(); applyRoom();
+}
+function roomIR() { // a living room: a few early bounces, then a tail whose highs die first
+  const sr = ctx.sampleRate, len = Math.round(sr * 1.7), b = ctx.createBuffer(2, len, sr);
+  for (let c = 0; c < 2; c++) {
+    const d = b.getChannelData(c); let lp = 0;
+    for (let i = 0; i < len; i++) { const t = i / sr; lp += (Math.random() * 2 - 1 - lp) * (.9 - .78 * Math.min(1, t / 1.2)); d[i] = lp * Math.exp(-t / .32); }
+    [.009, .015, .024, .031].forEach((t, j) => { d[Math.round(t * sr) + c * 7] += (j % 2 ? -1 : 1) * .7; });
+  }
+  return b;
+}
+function applyRoom() {
+  const f = S.far;
+  if (ctx) {
+    const t = ctx.currentTime;
+    dryLP.frequency.setTargetAtTime(f ? 4200 : 18000, t, .08); // air soaks up the top end
+    dry.gain.setTargetAtTime(f ? .42 : 1, t, .08);
+    wet.gain.setTargetAtTime(f ? .9 : 0, t, .08);
+    out.gain.setTargetAtTime(f ? 1.15 : 1, t, .08);
+  }
+  $('#roomState').textContent = f ? 'On' : 'Off'; $('#roomBtn').setAttribute('aria-pressed', f);
+  $('#roomNote').textContent = f && S.raw
+    ? 'This source cannot be processed by your browser, so only the volume drops. The surface noise still sounds far away.'
+    : 'The turntable sits about two people away from you: quieter, softer on top, with the room around it.';
+  applyLevels();
 }
 function applyLevels() {
-  if (S.audio && S.raw) S.audio.volume = S.boost ? 1 : .55;
+  if (S.audio && S.raw) S.audio.volume = (S.boost ? 1 : .55) * (S.far ? .6 : 1);
   if (ctx) bus.gain.setTargetAtTime(S.boost ? .6 * 2.8 : .6, ctx.currentTime, .03);
   const up = S.boost && S.raw;
   $('#boostState').textContent = S.boost ? 'On' : 'Off';
@@ -85,7 +116,7 @@ function thump(strength = 1, pitch = 60) {
   const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
   o.frequency.setValueAtTime(pitch, t); o.frequency.exponentialRampToValueAtTime(pitch * .5, t + .14);
   g.gain.setValueAtTime(.45 * strength, t); g.gain.exponentialRampToValueAtTime(.001, t + .18);
-  o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + .2);
+  o.connect(g); g.connect(mix); o.start(t); o.stop(t + .2);
 }
 
 /* ---- playback ---- */
@@ -124,7 +155,7 @@ function startTrack(i, offset = 0, lead = 700) {
     S.started = true;
   }, lead);
 }
-function setRaw(v) { S.raw = v; applyLevels(); }
+function setRaw(v) { S.raw = v; applyRoom(); }
 function nextTrack() {
   if (S.idx + 1 < tracks().length) startTrack(S.idx + 1, 0, 450);
   else { stopAudio(); S.runout = true; surface(1.8); say('End of side'); setTimeout(() => { if (S.runout) lift(); }, 3500); }
@@ -160,8 +191,7 @@ function lift() {
 }
 function togglePower(on) {
   S.power = on ?? !S.power;
-  $('#powerBtn').textContent = S.power ? 'Stop platter' : 'Start platter';
-  $('#powerBtn').setAttribute('aria-pressed', S.power);
+  $('#powerKnob').setAttribute('aria-pressed', S.power);
   $('#led').classList.toggle('on', S.power);
 }
 const armSvg = $('#armSvg');
@@ -363,17 +393,22 @@ q.addEventListener('input', () => {
   clearTimeout(timer); const v = q.value.trim();
   if (!v) { box.hidden = true; return; }
   timer = setTimeout(() => {
-    const my = ++seq, res = { archive: null, apple: null }; box.hidden = false; box.innerHTML = '<p class="msg">Searching…</p>';
+    const my = ++seq, res = { archive: null, apple: null }, fail = {}; box.hidden = false; box.innerHTML = '<p class="msg">Searching…</p>';
     const paint = () => {
       if (my !== seq) return; box.replaceChildren();
       const groups = [['Full albums', res.archive], ['30-second previews', res.apple]];
       let any = false;
       for (const [h, list] of groups) if (list && list.length) { any = true; const t = document.createElement('h4'); t.textContent = h; box.append(t); list.forEach(a => box.append(row(a))); }
-      if (res.archive && res.apple && !any) box.innerHTML = '<p class="msg"></p>', box.firstChild.textContent = `No albums for “${v}”`;
+      if (res.archive && res.apple && !any) {
+        box.innerHTML = '<p class="msg"></p>';
+        box.firstChild.textContent = fail.archive && fail.apple
+          ? 'Could not reach the music catalogs. Check your internet, and if this page is open inside a preview, open it in Chrome or Safari instead.'
+          : `No albums for “${v}”`;
+      }
       else if (!any) box.innerHTML = '<p class="msg">Searching…</p>';
     };
     [['archive', searchArchive], ['apple', searchApple]].forEach(([k, fn]) =>
-      fn(v).then(r => { res[k] = r; paint(); }).catch(() => { res[k] = []; paint(); }));
+      fn(v).then(r => { res[k] = r; paint(); }).catch(err => { console.warn(k, 'search failed', err); res[k] = []; fail[k] = true; paint(); }));
   }, 300);
 });
 q.addEventListener('keydown', e => { if (e.key === 'Escape') { box.hidden = true; q.blur(); } });
@@ -388,7 +423,7 @@ function renderCrate() {
   if (!crate.length) { w.innerHTML = '<p class="crate-empty">The crate is empty. Search for an album to fill it.</p>'; return; }
   crate.forEach(a => {
     const s = document.createElement('div'); s.className = 'slot'; s.dataset.id = a.id;
-    s.innerHTML = '<button class="cover" type="button"><img alt=""></button><div class="front"><b></b><span></span></div>';
+    s.innerHTML = '<div class="shelf"><button class="cover" type="button"><img alt=""></button></div><div class="front"><b></b><span></span></div>';
     const img = s.querySelector('img'); img.src = a.art; img.alt = `${a.title} cover`; img.loading = 'lazy';
     s.querySelector('b').textContent = a.title; s.querySelector('span').textContent = a.artist;
     s.querySelector('.cover').title = `${a.title} — ${a.artist}`;
@@ -404,7 +439,8 @@ deck.addEventListener('dragleave', () => deck.classList.remove('over'));
 deck.addEventListener('drop', e => { e.preventDefault(); deck.classList.remove('over'); putOn(); });
 
 /* ---- controls and menu ---- */
-$('#powerBtn').addEventListener('click', () => { initAudio(); togglePower(); });
+$('#powerKnob').addEventListener('click', () => { initAudio(); togglePower(); });
+$('#roomBtn').addEventListener('click', () => { S.far = !S.far; try { localStorage.setItem('vinyl.far', S.far ? '1' : '0'); } catch (e) {} applyRoom(); });
 $('#needleBtn').addEventListener('click', () => { S.armOn ? lift() : lower(0, 0); });
 $('#putBtn').addEventListener('click', () => (S.onPlatter ? takeOff() : putOn()));
 $('#cleanBtn').addEventListener('click', clean);
@@ -455,6 +491,6 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
-setArm(REST, false); renderCrate(); sync(); applyLevels(); requestAnimationFrame(frame);
-window.__vinyl = { S, pullCase, putOn, lower, lift, clean, setDust: d => { S.dust = d; if (S.album) { S.album.cleanedAt = Date.now() - d * DUST_FULL; saveCrate(); } showDust(); if (S.onPlatter) drawDust(d); applyDust(); } };
+setArm(REST, false); renderCrate(); sync(); applyRoom(); requestAnimationFrame(frame);
+window.__vinyl = { S, get ctx() { return ctx; }, get out() { return out; }, pullCase, putOn, lower, lift, clean, setDust: d => { S.dust = d; if (S.album) { S.album.cleanedAt = Date.now() - d * DUST_FULL; saveCrate(); } showDust(); if (S.onPlatter) drawDust(d); applyDust(); } };
 })();
