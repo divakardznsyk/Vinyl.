@@ -26,6 +26,33 @@
 </header>
 
 <main class="room">
+  
+
+  <aside class="side left" aria-label="Pulled case">
+    <div class="case">
+      <div id="cwrap" class="cwrap empty">
+        <div id="cdisc" class="cdisc" draggable="true" title="Drag onto the platter">
+          <img id="cdlabel" alt="">
+          <b class="cloth"></b>
+        </div>
+        <img id="ccover" class="ccover" alt="">
+      </div>
+      <div class="info">
+        <h1 id="title">Nothing pulled yet</h1>
+        <p id="artist" class="artist">Pick a case from the crate below</p>
+        <p id="meta" class="meta"></p>
+        <div class="dust" id="dustRow" hidden>
+          <span class="bar"><i id="dustBar"></i></span>
+          <span id="dustTxt">Dust 0%</span>
+        </div>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="putBtn" class="btn primary" type="button" disabled>Put on platter</button>
+      <button id="cleanBtn" class="btn" type="button" disabled>Clean record</button>
+    </div>
+  </aside>
+
   <section class="stage" aria-label="Turntable">
     <div id="deck" class="deck">
       <div class="plate"></div>
@@ -86,29 +113,9 @@
     </div>
   </section>
 
-  <aside class="side" aria-label="Pulled case">
-    <div class="case">
-      <div id="cwrap" class="cwrap empty">
-        <div id="cdisc" class="cdisc" draggable="true" title="Drag onto the platter">
-          <img id="cdlabel" alt="">
-          <b class="cloth"></b>
-        </div>
-        <img id="ccover" class="ccover" alt="">
-      </div>
-      <div class="info">
-        <h1 id="title">Nothing pulled yet</h1>
-        <p id="artist" class="artist">Pick a case from the crate below</p>
-        <p id="meta" class="meta"></p>
-        <div class="dust" id="dustRow" hidden>
-          <span class="bar"><i id="dustBar"></i></span>
-          <span id="dustTxt">Dust 0%</span>
-        </div>
-      </div>
-    </div>
-    <div class="actions">
-      <button id="putBtn" class="btn primary" type="button" disabled>Put on platter</button>
-      <button id="cleanBtn" class="btn" type="button" disabled>Clean record</button>
-    </div>
+
+  <aside class="side right" aria-label="Tracklist">
+    <h2>Tracklist</h2>
     <ol id="tracks" class="tracks"></ol>
   </aside>
 </main>
@@ -153,7 +160,7 @@
   </section>
   <section>
     <h3>Where the music comes from</h3>
-    <p class="note">Full albums come from the Internet Archive, which hosts free and independent releases. Chart albums come from Apple Music as 30-second previews, because full tracks need a licence. For full songs of an album you own, add it from your computer.</p>
+    <p class="note">Full albums come from Audius and the Internet Archive, which host free and independent releases. Chart albums come from Apple Music as 30-second previews, because full tracks need a licence. For full songs of an album you own, add it from your computer.</p>
   </section>
 </aside>
 

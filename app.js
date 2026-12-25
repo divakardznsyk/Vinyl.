@@ -345,6 +345,15 @@ async function searchArchive(q) {
   const d = await getJSON(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(query)}&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=year&rows=6&sort[]=downloads+desc&output=json`);
   return d.response.docs.map(r => ({ id: 'i' + r.identifier, src: 'archive', ref: r.identifier, title: r.title, artist: [].concat(r.creator || 'Unknown artist')[0], art: `https://archive.org/services/img/${r.identifier}`, year: r.year || '', full: true }));
 }
+const AUDIUS = 'https://api.audius.co/v1', APP = 'app_name=Vinyl';
+async function searchAudius(q) { // independent artists, streamed in full
+  const d = await getJSON(`${AUDIUS}/playlists/search?query=${encodeURIComponent(q)}&${APP}`);
+  return d.data.filter(p => p.is_album).slice(0, 6).map(p => ({ id: 'u' + p.id, src: 'audius', ref: p.id, title: p.playlist_name, artist: p.user.name, art: (p.artwork && (p.artwork['480x480'] || p.artwork['150x150'])) || coverFor(p.playlist_name), year: (p.created_at || '').slice(0, 4), full: true }));
+}
+async function tracksAudius(a) {
+  const d = await getJSON(`${AUDIUS}/playlists/${a.ref}/tracks?${APP}`);
+  return d.data.filter(t => t.is_streamable !== false).map(t => ({ title: t.title, url: `${AUDIUS}/tracks/${t.id}/stream?${APP}`, dur: t.duration || 180, known: !!t.duration }));
+}
 async function tracksApple(a) {
   const d = await jsonp(`https://itunes.apple.com/lookup?id=${a.ref}&entity=song&limit=60`);
   return d.results.filter(r => r.wrapperType === 'track' && r.previewUrl)
@@ -368,7 +377,7 @@ async function pick(a) {
   try {
     let full = crate.find(c => c.id === a.id);
     if (!full) {
-      const t = await (a.src === 'archive' ? tracksArchive(a) : tracksApple(a));
+      const t = await ({ archive: tracksArchive, audius: tracksAudius, apple: tracksApple }[a.src])(a);
       if (!t.length) { say('That album has no playable tracks'); return; }
       // a record from the shop floor: already a little dusty
       full = { ...a, tracks: t, cleanedAt: Date.now() - (.15 + Math.random() * .35) * DUST_FULL };
@@ -393,26 +402,26 @@ q.addEventListener('input', () => {
   clearTimeout(timer); const v = q.value.trim();
   if (!v) { box.hidden = true; return; }
   timer = setTimeout(() => {
-    const my = ++seq, res = { archive: null, apple: null }, fail = {}; box.hidden = false; box.innerHTML = '<p class="msg">Searching…</p>';
+    const my = ++seq, res = { archive: null, audius: null, apple: null }, fail = {}, done = () => res.archive && res.audius && res.apple; box.hidden = false; box.innerHTML = '<p class="msg">Searching…</p>';
     const paint = () => {
       if (my !== seq) return; box.replaceChildren();
-      const groups = [['Full albums', res.archive], ['30-second previews', res.apple]];
+      const groups = [['Full albums', [...(res.archive || []), ...(res.audius || [])]], ['30-second previews', res.apple]];
       let any = false;
       for (const [h, list] of groups) if (list && list.length) { any = true; const t = document.createElement('h4'); t.textContent = h; box.append(t); list.forEach(a => box.append(row(a))); }
-      if (res.archive && res.apple && !any) {
+      if (done() && !any) {
         box.innerHTML = '<p class="msg"></p>';
-        box.firstChild.textContent = fail.archive && fail.apple
+        box.firstChild.textContent = fail.archive && fail.audius && fail.apple
           ? 'Could not reach the music catalogs. Check your internet, and if this page is open inside a preview, open it in Chrome or Safari instead.'
           : `No albums for “${v}”`;
       }
-      if (any || (res.archive && res.apple)) {
+      if (any || done()) {
         const own = document.createElement('button'); own.type = 'button'; own.className = 'own';
         own.textContent = 'Want full-length songs? Add an album from your computer'; own.addEventListener('click', () => $('#folderIn').click());
         box.append(own);
       }
-      if (!any && !(res.archive && res.apple)) box.innerHTML = '<p class="msg">Searching…</p>';
+      if (!any && !done()) box.innerHTML = '<p class="msg">Searching…</p>';
     };
-    [['archive', searchArchive], ['apple', searchApple]].forEach(([k, fn]) =>
+    [['archive', searchArchive], ['audius', searchAudius], ['apple', searchApple]].forEach(([k, fn]) =>
       fn(v).then(r => { res[k] = r; paint(); }).catch(err => { console.warn(k, 'search failed', err); res[k] = []; fail[k] = true; paint(); }));
   }, 300);
 });
