@@ -1,6 +1,6 @@
 # Vinyl
 
-A turntable in your browser. Pull a record from the crate (or search for one), drag it onto the platter, then drag the tonearm over the groove, or press Lower needle.
+A turntable in your browser. The whole screen is the deck. Open the crate, pull a case, take the record out, put it on the platter, lower the needle (or drag the tonearm).
 
 - Real vinyl behaviour: platter inertia, wow and flutter, surface hiss, pops, a scratch tick every revolution, needle drop thump.
 - Amp menu (hamburger): one Boost button, about +9 dB through a limiter.

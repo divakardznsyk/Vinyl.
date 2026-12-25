@@ -274,7 +274,7 @@ function pullCase(a) {
   $('#artist').textContent = `${a.artist}${a.year ? ' · ' + a.year : ''}`;
   $('#meta').textContent = `${a.tracks.length} tracks · ${a.local ? 'Your files' : a.full ? 'Full album' : '30-second previews'}`;
   document.title = `${a.title} — Vinyl`;
-  renderTracks(); say('Case pulled. Take the record out'); sync();
+  renderTracks(); say('Case pulled. Take the record out'); sync(); closeCrate();
 }
 function putOn() {
   if (!S.album || S.onPlatter) return;
@@ -433,7 +433,7 @@ let crate = [];
 try { crate = JSON.parse(localStorage.getItem('vinyl.crate2') || '[]'); } catch (e) {}
 const saveCrate = () => { try { localStorage.setItem('vinyl.crate2', JSON.stringify(crate.filter(c => !c.local))); } catch (e) {} };
 function renderCrate() {
-  const w = $('#cases'); w.replaceChildren();
+  const w = $('#cases'); w.replaceChildren(); $('#crateCount').textContent = crate.length;
   if (!crate.length) { w.innerHTML = '<p class="crate-empty">The crate is empty. Search for an album, or add a folder of your own music from the menu.</p>'; return; }
   crate.forEach(a => {
     const s = document.createElement('div'); s.className = 'slot'; s.dataset.id = a.id;
@@ -511,8 +511,11 @@ $('#removeBtn').addEventListener('click', () => {
 });
 document.addEventListener('keydown', e => {
   if (e.code === 'Space' && !/INPUT|BUTTON/.test(e.target.tagName)) { e.preventDefault(); $('#needleBtn').click(); }
-  if (e.key === 'Escape') closeMenu();
+  if (e.key === 'Escape') { closeMenu(); closeCrate(); }
 });
+const openCrate = () => { $('#crate').classList.add('open'); $('#crateBtn').setAttribute('aria-expanded', true); };
+const closeCrate = () => { $('#crate').classList.remove('open'); $('#crateBtn').setAttribute('aria-expanded', false); };
+$('#crateBtn').addEventListener('click', () => ($('#crate').classList.contains('open') ? closeCrate() : openCrate()));
 function openMenu() { $('#drawer').hidden = false; $('#scrim').hidden = false; $('#menuBtn').setAttribute('aria-expanded', true); $('#closeBtn').focus(); }
 function closeMenu() { $('#drawer').hidden = true; $('#scrim').hidden = true; $('#menuBtn').setAttribute('aria-expanded', false); }
 $('#menuBtn').addEventListener('click', openMenu); $('#closeBtn').addEventListener('click', closeMenu); $('#scrim').addEventListener('click', closeMenu);
@@ -549,6 +552,6 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
-setArm(REST, false); renderCrate(); sync(); applyRoom(); requestAnimationFrame(frame);
+setArm(REST, false); renderCrate(); sync(); applyRoom(); if (crate.length) openCrate(); requestAnimationFrame(frame);
 window.__vinyl = { S, get ctx() { return ctx; }, get out() { return out; }, pullCase, putOn, lower, lift, clean, setDust: d => { S.dust = d; if (S.album) { S.album.cleanedAt = Date.now() - d * DUST_FULL; saveCrate(); } showDust(); if (S.onPlatter) drawDust(d); applyDust(); } };
 })();

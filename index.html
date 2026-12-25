@@ -13,60 +13,17 @@
 </head>
 <body>
 
-<header class="top">
-  <button id="menuBtn" class="icon-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
-    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 5h14M3 10h14M3 15h14"/></svg>
-  </button>
-  <a class="brand" href="./">Vinyl</a>
-  <div class="search">
-    <label class="sr" for="q">Search albums</label>
-    <input id="q" type="search" placeholder="Search albums" autocomplete="off" spellcheck="false">
-    <div id="results" class="results" hidden></div>
-  </div>
-</header>
+<div id="deck" class="deck">
+  <div class="plate">
 
-<main class="room">
-  
-
-  <aside class="side left" aria-label="Pulled case">
-    <div class="case">
-      <div id="cwrap" class="cwrap empty">
-        <div id="cdisc" class="cdisc" draggable="true" title="Drag onto the platter">
-          <img id="cdlabel" alt="">
-          <b class="cloth"></b>
-        </div>
-        <img id="ccover" class="ccover" alt="">
-      </div>
-      <div class="info">
-        <h1 id="title">Nothing pulled yet</h1>
-        <p id="artist" class="artist">Pick a case from the crate below</p>
-        <p id="meta" class="meta"></p>
-        <div class="dust" id="dustRow" hidden>
-          <span class="bar"><i id="dustBar"></i></span>
-          <span id="dustTxt">Dust 0%</span>
-        </div>
-      </div>
-    </div>
-    <div class="actions">
-      <button id="putBtn" class="btn primary" type="button" disabled>Put on platter</button>
-      <button id="cleanBtn" class="btn" type="button" disabled>Clean record</button>
-    </div>
-  </aside>
-
-  <section class="stage" aria-label="Turntable">
-    <div id="deck" class="deck">
-      <div class="plate"></div>
-      <div class="badge"><b>Vinyl</b><span>model 01 · 33⅓ rpm</span></div>
-      <i id="led" class="led"></i>
-      <button id="powerKnob" class="knob" type="button" aria-pressed="false" aria-label="Platter power"><i></i></button>
-      <p class="knob-label">Start · Stop</p>
+    <div class="rig">
       <div class="well"></div>
       <div id="platter" class="platter">
         <div class="mat"></div>
         <div class="strobe"></div>
         <div id="rec" class="rec" hidden>
-          <canvas id="grooves" width="640" height="640"></canvas>
-          <canvas id="dustc" width="640" height="640"></canvas>
+          <canvas id="grooves" width="800" height="800"></canvas>
+          <canvas id="dustc" width="800" height="800"></canvas>
           <img id="label" class="label" alt="">
           <i class="hole"></i>
         </div>
@@ -107,22 +64,65 @@
         </g>
       </svg>
     </div>
-    <div class="controls">
-      <button id="needleBtn" class="btn primary" type="button">Lower needle</button>
-      <p id="status" class="status" role="status" aria-live="polite">Nothing on the platter</p>
+
+    <header class="top">
+      <button id="menuBtn" class="icon-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 5h14M3 10h14M3 15h14"/></svg>
+      </button>
+      <a class="brand" href="./">Vinyl</a>
+      <button id="crateBtn" class="pill" type="button" aria-expanded="false" aria-controls="crate">Crate <b id="crateCount">0</b></button>
+      <div class="search">
+        <label class="sr" for="q">Search albums</label>
+        <input id="q" type="search" placeholder="Search albums" autocomplete="off" spellcheck="false">
+        <div id="results" class="results" hidden></div>
+      </div>
+    </header>
+
+    <aside class="side" aria-label="Pulled case">
+      <div class="case">
+        <div id="cwrap" class="cwrap empty">
+          <div id="cdisc" class="cdisc" draggable="true" title="Drag onto the platter">
+            <img id="cdlabel" alt="">
+            <b class="cloth"></b>
+          </div>
+          <img id="ccover" class="ccover" alt="">
+        </div>
+        <div class="info">
+          <h1 id="title">Nothing pulled yet</h1>
+          <p id="artist" class="artist">Open the crate and pull a case</p>
+          <p id="meta" class="meta"></p>
+          <div class="dust" id="dustRow" hidden>
+            <span class="bar"><i id="dustBar"></i></span>
+            <span id="dustTxt">Dust 0%</span>
+          </div>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="putBtn" class="btn primary" type="button" disabled>Put on platter</button>
+        <button id="cleanBtn" class="btn" type="button" disabled>Clean record</button>
+      </div>
+      <ol id="tracks" class="tracks"></ol>
+    </aside>
+
+    <div class="corner bl">
+      <div class="power">
+        <i id="led" class="led"></i>
+        <button id="powerKnob" class="knob" type="button" aria-pressed="false" aria-label="Platter power"><i></i></button>
+        <p class="knob-label">Start · Stop</p>
+      </div>
+      <div class="badge"><b>Vinyl</b><span>model 01 · 33⅓ rpm</span></div>
     </div>
-  </section>
 
+    <div class="corner br">
+      <p id="status" class="status" role="status" aria-live="polite">Nothing on the platter</p>
+      <button id="needleBtn" class="btn primary" type="button">Lower needle</button>
+    </div>
 
-  <aside class="side right" aria-label="Tracklist">
-    <h2>Tracklist</h2>
-    <ol id="tracks" class="tracks"></ol>
-  </aside>
-</main>
-
-<section class="crate" aria-label="Crate">
-  <div id="cases" class="cases"></div>
-</section>
+    <section id="crate" class="crate" aria-label="Crate">
+      <div id="cases" class="cases"></div>
+    </section>
+  </div>
+</div>
 
 <div id="scrim" class="scrim" hidden></div>
 <aside id="drawer" class="drawer" aria-label="Menu" hidden>
