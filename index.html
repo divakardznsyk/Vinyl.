@@ -48,35 +48,35 @@
       <div id="sheen" class="overlay sheen" hidden></div>
       <div class="overlay wipe"><b class="cloth"></b></div>
       <p id="hint" class="hint">Pull a case from the crate</p>
-      <svg id="armSvg" class="armsvg" viewBox="0 0 640 560" aria-hidden="true">
+      <svg id="armSvg" class="armsvg" viewBox="0 0 760 560" aria-hidden="true">
         <defs>
-          <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id="chrome" x1="100" y1="0" x2="100" y2="1">
             <stop offset="0" stop-color="#fdfdfb"/><stop offset=".38" stop-color="#b3b2ac"/><stop offset=".58" stop-color="#f3f2ec"/><stop offset="1" stop-color="#6a6964"/>
           </linearGradient>
-          <radialGradient id="chromeR" cx=".35" cy=".3" r=".85">
+          <radialGradient id="chromeR" cx="100.35" cy=".3" r=".85">
             <stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#b5b4ae"/><stop offset="1" stop-color="#47463f"/>
           </radialGradient>
-          <linearGradient id="blk" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id="blk" x1="100" y1="0" x2="100" y2="1">
             <stop offset="0" stop-color="#454340"/><stop offset="1" stop-color="#0c0b0a"/>
           </linearGradient>
-          <linearGradient id="brass" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id="brass" x1="100" y1="0" x2="100" y2="1">
             <stop offset="0" stop-color="#f1d58a"/><stop offset=".5" stop-color="#c49a38"/><stop offset="1" stop-color="#7d5c18"/>
           </linearGradient>
         </defs>
-        <rect x="520" y="388" width="44" height="56" rx="9" fill="url(#blk)" stroke="#8a8984" stroke-width="1.5"/>
-        <rect x="530" y="396" width="24" height="10" rx="4" fill="url(#chrome)"/>
-        <circle cx="572" cy="78" r="36" fill="url(#chromeR)"/>
-        <circle cx="572" cy="78" r="28" fill="url(#blk)"/>
-        <circle cx="572" cy="78" r="21" fill="url(#chromeR)"/>
+        <rect x="620" y="388" width="44" height="56" rx="9" fill="url(#blk)" stroke="#8a8984" stroke-width="1.5"/>
+        <rect x="630" y="396" width="24" height="10" rx="4" fill="url(#chrome)"/>
+        <circle cx="672" cy="78" r="36" fill="url(#chromeR)"/>
+        <circle cx="672" cy="78" r="28" fill="url(#blk)"/>
+        <circle cx="672" cy="78" r="21" fill="url(#chromeR)"/>
         <g id="arm" class="arm">
-          <rect x="462" y="64" width="62" height="28" rx="7" fill="url(#blk)" stroke="url(#chrome)" stroke-width="2"/>
-          <path d="M474 66v24M482 66v24M490 66v24M498 66v24M506 66v24M514 66v24" stroke="rgba(255,255,255,.22)" stroke-width="1.2"/>
-          <rect x="524" y="74.5" width="388" height="7" rx="3.5" fill="url(#chrome)"/>
-          <path d="M882 65h42l9 7v12l-9 7h-42z" fill="url(#blk)" stroke="url(#chrome)" stroke-width="2"/>
-          <rect x="900" y="69" width="26" height="18" rx="2" fill="url(#brass)"/>
-          <circle cx="912" cy="80" r="2.4" fill="#fff"/>
-          <circle cx="572" cy="78" r="14" fill="url(#chromeR)" stroke="#2a2927" stroke-width="2"/>
-          <line id="armHit" x1="572" y1="78" x2="926" y2="78" stroke="transparent" stroke-width="36" stroke-linecap="round"/>
+          <rect x="562" y="64" width="62" height="28" rx="7" fill="url(#blk)" stroke="url(#chrome)" stroke-width="2"/>
+          <path d="M574 66v24M582 66v24M590 66v24M598 66v24M606 66v24M614 66v24" stroke="rgba(255,255,255,.22)" stroke-width="1.2"/>
+          <rect x="624" y="74.5" width="388" height="7" rx="3.5" fill="url(#chrome)"/>
+          <path d="M982 65h42l9 7v12l-9 7h-42z" fill="url(#blk)" stroke="url(#chrome)" stroke-width="2"/>
+          <rect x="1000" y="69" width="26" height="18" rx="2" fill="url(#brass)"/>
+          <circle cx="1012" cy="80" r="2.4" fill="#fff"/>
+          <circle cx="672" cy="78" r="14" fill="url(#chromeR)" stroke="#2a2927" stroke-width="2"/>
+          <line id="armHit" x1="672" y1="78" x2="1026" y2="78" stroke="transparent" stroke-width="36" stroke-linecap="round"/>
         </g>
       </svg>
     </div>
@@ -140,12 +140,20 @@
     <p id="roomNote" class="note">The turntable sits about two people away from you: quieter, softer on top, with the room around it.</p>
   </section>
   <section>
+    <h3>Your music</h3>
+    <button id="folderBtn" class="btn wide" type="button">Add an album folder</button>
+    <button id="filesBtn" class="btn wide spaced" type="button">Add audio files</button>
+    <p class="note">Plays full-length songs from your own computer, with boost and the room. They stay until you close this page.</p>
+    <input id="folderIn" type="file" webkitdirectory hidden>
+    <input id="filesIn" type="file" accept="audio/*" multiple hidden>
+  </section>
+  <section>
     <h3>This record</h3>
     <button id="removeBtn" class="btn wide" type="button" disabled>Remove from crate</button>
   </section>
   <section>
     <h3>Where the music comes from</h3>
-    <p class="note">Full albums come from the Internet Archive, which hosts free and independent releases. Chart albums come from Apple Music as 30-second previews, because full tracks need a licence.</p>
+    <p class="note">Full albums come from the Internet Archive, which hosts free and independent releases. Chart albums come from Apple Music as 30-second previews, because full tracks need a licence. For full songs of an album you own, add it from your computer.</p>
   </section>
 </aside>
 

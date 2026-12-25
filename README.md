@@ -7,6 +7,8 @@ A turntable in your browser. Pull a record from the crate (or search for one), d
 - Search: full albums from the Internet Archive, chart albums as 30-second Apple previews.
 - Crate of cases: pull one out, take the record out, clean it (dust builds up over 3 days), put it on the platter. Saved in localStorage.
 
+- Your own music: add an album folder or audio files from the menu for full-length songs (kept until the page closes).
+
 Run it: open `index.html`, or `python3 -m http.server` and visit localhost:8000.
 
 Next: full-length audio, local files, side A/B.

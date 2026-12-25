@@ -3,8 +3,8 @@ const $ = s => document.querySelector(s);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const RAD = Math.PI / 180;
 
-/* ---- arm geometry: a pivoted arm sweeping the record (SVG units, viewBox 640x560) ---- */
-const C = { x: 280, y: 290 }, P = { x: 572, y: 78 }, L = 340;
+/* ---- arm geometry: a pivoted arm sweeping the record (SVG units, viewBox 760x560) ---- */
+const C = { x: 380, y: 290 }, P = { x: 672, y: 78 }, L = 340;
 const D = Math.hypot(C.x - P.x, C.y - P.y);
 const BASE = Math.atan2(C.y - P.y, C.x - P.x) / RAD;
 const R_OUT = 204, R_IN = 92, R_RUN = 84, R_REST = 290; // record units: outer groove, inner groove, run-out, arm rest
@@ -272,7 +272,7 @@ function pullCase(a) {
   $('#cdlabel').src = a.art; $('#label').src = a.art;
   $('#title').textContent = a.title;
   $('#artist').textContent = `${a.artist}${a.year ? ' · ' + a.year : ''}`;
-  $('#meta').textContent = `${a.tracks.length} tracks · ${a.full ? 'Full album' : '30-second previews'}`;
+  $('#meta').textContent = `${a.tracks.length} tracks · ${a.local ? 'Your files' : a.full ? 'Full album' : '30-second previews'}`;
   document.title = `${a.title} — Vinyl`;
   renderTracks(); say('Case pulled. Take the record out'); sync();
 }
@@ -385,7 +385,7 @@ function row(a) {
   b.innerHTML = '<img alt=""><span><span class="t"></span><span class="a"></span></span><span class="tag"></span>';
   b.querySelector('img').src = a.src === 'apple' ? a.art.replace('600x600', '120x120') : a.art;
   b.querySelector('.t').textContent = a.title; b.querySelector('.a').textContent = `${a.artist}${a.year ? ' · ' + a.year : ''}`;
-  b.querySelector('.tag').textContent = a.full ? 'Full album' : 'Preview';
+  b.querySelector('.tag').textContent = a.full ? 'Full album' : '30s preview';
   b.addEventListener('click', () => { box.hidden = true; q.value = ''; pick(a); });
   return b;
 }
@@ -405,7 +405,12 @@ q.addEventListener('input', () => {
           ? 'Could not reach the music catalogs. Check your internet, and if this page is open inside a preview, open it in Chrome or Safari instead.'
           : `No albums for “${v}”`;
       }
-      else if (!any) box.innerHTML = '<p class="msg">Searching…</p>';
+      if (any || (res.archive && res.apple)) {
+        const own = document.createElement('button'); own.type = 'button'; own.className = 'own';
+        own.textContent = 'Want full-length songs? Add an album from your computer'; own.addEventListener('click', () => $('#folderIn').click());
+        box.append(own);
+      }
+      if (!any && !(res.archive && res.apple)) box.innerHTML = '<p class="msg">Searching…</p>';
     };
     [['archive', searchArchive], ['apple', searchApple]].forEach(([k, fn]) =>
       fn(v).then(r => { res[k] = r; paint(); }).catch(err => { console.warn(k, 'search failed', err); res[k] = []; fail[k] = true; paint(); }));
@@ -417,10 +422,10 @@ document.addEventListener('click', e => { if (!e.target.closest('.search')) box.
 /* ---- crate ---- */
 let crate = [];
 try { crate = JSON.parse(localStorage.getItem('vinyl.crate2') || '[]'); } catch (e) {}
-const saveCrate = () => { try { localStorage.setItem('vinyl.crate2', JSON.stringify(crate)); } catch (e) {} };
+const saveCrate = () => { try { localStorage.setItem('vinyl.crate2', JSON.stringify(crate.filter(c => !c.local))); } catch (e) {} };
 function renderCrate() {
   const w = $('#cases'); w.replaceChildren();
-  if (!crate.length) { w.innerHTML = '<p class="crate-empty">The crate is empty. Search for an album to fill it.</p>'; return; }
+  if (!crate.length) { w.innerHTML = '<p class="crate-empty">The crate is empty. Search for an album, or add a folder of your own music from the menu.</p>'; return; }
   crate.forEach(a => {
     const s = document.createElement('div'); s.className = 'slot'; s.dataset.id = a.id;
     s.innerHTML = '<div class="shelf"><button class="cover" type="button"><img alt=""></button></div><div class="front"><b></b><span></span></div>';
@@ -437,6 +442,50 @@ $('#cdisc').addEventListener('dragstart', e => { e.dataTransfer.setData('text/pl
 deck.addEventListener('dragover', e => { e.preventDefault(); deck.classList.add('over'); });
 deck.addEventListener('dragleave', () => deck.classList.remove('over'));
 deck.addEventListener('drop', e => { e.preventDefault(); deck.classList.remove('over'); putOn(); });
+
+/* ---- your own files: full-length songs ---- */
+const AUDIO = /\.(mp3|m4a|aac|flac|wav|ogg|opus)$/i, IMG = /\.(jpe?g|png|webp)$/i;
+const probe = url => new Promise(res => {
+  const a = new Audio(), t = setTimeout(() => res(0), 6000); a.preload = 'metadata';
+  a.onloadedmetadata = () => { clearTimeout(t); res(isFinite(a.duration) ? a.duration : 0); };
+  a.onerror = () => { clearTimeout(t); res(0); }; a.src = url;
+});
+function coverFor(title) { // no artwork in the folder: print a plain sleeve
+  const c = document.createElement('canvas'); c.width = c.height = 600; const x = c.getContext('2d'), h = seedOf(title) % 360;
+  x.fillStyle = `hsl(${h} 62% 40%)`; x.fillRect(0, 0, 600, 600);
+  x.fillStyle = `hsl(${(h + 35) % 360} 72% 58%)`; x.beginPath(); x.arc(300, 280, 170, 0, 7); x.fill();
+  x.fillStyle = `hsl(${h} 62% 40%)`; x.beginPath(); x.arc(300, 280, 28, 0, 7); x.fill();
+  x.fillStyle = '#fff7e6'; x.font = 'italic 500 44px Fraunces, Georgia, serif'; x.textAlign = 'center';
+  const words = title.split(' '), lines = ['']; words.forEach(w => { if ((lines.at(-1) + ' ' + w).length > 22) lines.push(w); else lines[lines.length - 1] = (lines.at(-1) + ' ' + w).trim(); });
+  lines.slice(0, 2).forEach((l, i) => x.fillText(l, 300, 520 + i * 48 - (Math.min(lines.length, 2) - 1) * 24));
+  return c.toDataURL('image/jpeg', .85);
+}
+async function importFiles(list) {
+  const files = [...list], audio = files.filter(f => AUDIO.test(f.name) || f.type.startsWith('audio/'));
+  if (!audio.length) { say('No audio files in that selection'); return; }
+  say('Reading your files…');
+  const groups = new Map();
+  for (const f of audio) { const p = f.webkitRelativePath || '', dir = p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : ''; if (!groups.has(dir)) groups.set(dir, []); groups.get(dir).push(f); }
+  let last;
+  for (const [dir, fs] of groups) {
+    fs.sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true }));
+    const folder = dir.split('/').pop() || 'Your music', m = folder.match(/^(.+?)\s+-\s+(.+)$/);
+    const pics = files.filter(f => IMG.test(f.name) && (f.webkitRelativePath || '').startsWith(dir ? dir + '/' : ''));
+    const pic = pics.find(f => /cover|folder|front|album/i.test(f.name)) || pics[0];
+    const tracks = await Promise.all(fs.map(async f => {
+      const url = URL.createObjectURL(f), dur = await probe(url);
+      return { title: f.name.replace(/\.[^.]+$/, '').replace(/^\d+[\s._-]*/, ''), url, dur: dur || 180, known: !!dur };
+    }));
+    const title = m ? m[2] : folder;
+    last = { id: 'l' + seedOf(dir + title) + Date.now(), src: 'local', local: true, full: true, title, artist: m ? m[1] : 'On your computer', year: '', art: pic ? URL.createObjectURL(pic) : coverFor(title), tracks, cleanedAt: Date.now() - (.15 + Math.random() * .35) * DUST_FULL };
+    crate.unshift(last);
+  }
+  renderCrate(); pullCase(last); closeMenu();
+}
+for (const [btn, input] of [['#folderBtn', '#folderIn'], ['#filesBtn', '#filesIn']]) {
+  $(btn).addEventListener('click', () => $(input).click());
+  $(input).addEventListener('change', e => { importFiles(e.target.files); e.target.value = ''; });
+}
 
 /* ---- controls and menu ---- */
 $('#powerKnob').addEventListener('click', () => { initAudio(); togglePower(); });
